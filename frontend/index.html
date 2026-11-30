@@ -178,44 +178,47 @@
     <div id="chatErr" class="err"></div>
     <div class="note" data-i18n="note_disclaimer"></div>
   </section>
-  <!-- Crop Calendar -->
+ 
+
+<!-- Crop Calendar -->
 <div id="calendarPane" class="hide stack">
-  <h3>📅 Crop Calendar</h3>
+  <h3>📅 પાકનું કાર્યપત્રક</h3>
 
   <div class="card stack">
-    <h3>➕ Add Crop Task</h3>
+    <h3>➕ નવું ખેતીનું કામ ઉમેરો</h3>
 
-    
-    <label>🌾 Select Farm</label>
-<select id="calendarFarmSelect">
-  <option value="">Loading farms...</option>
-</select>
-<label>Task Name</label>
-    <input id="calendarTaskTitle" placeholder="e.g. Water Cotton">
-
-    <label>Description</label>
-    <textarea id="calendarTaskDescription" placeholder="Task details"></textarea>
-
-    <label>Task Date</label>
-    <input id="calendarTaskDate" type="date">
-
-    <label>Category</label>
-    <select id="calendarTaskCategory">
-      <option value="Irrigation">💧 Irrigation</option>
-      <option value="Fertilizer">🌱 Fertilizer</option>
-      <option value="Pesticide">🛡️ Pesticide</option>
-      <option value="Harvest">🌾 Harvest</option>
-      <option value="Other">📌 Other</option>
+    <label>🌾 ખેતર પસંદ કરો</label>
+    <select id="calendarFarmSelect">
+      <option value="">ખેતર લોડ થઈ રહ્યું છે...</option>
     </select>
 
-    <button id="addCalendarTaskBtn">➕ Add Task</button>
+    <label>કામનું નામ</label>
+    <input id="calendarTaskTitle" placeholder="દા.ત. કપાસને પાણી આપવું">
+
+    <label>કામની વિગત</label>
+    <textarea id="calendarTaskDescription" placeholder="કામ વિશેની વિગત લખો"></textarea>
+
+    <label>કામની તારીખ</label>
+    <input id="calendarTaskDate" type="date">
+
+    <label>કામનો પ્રકાર</label>
+    <select id="calendarTaskCategory">
+      <option value="Irrigation">💧 સિંચાઈ</option>
+      <option value="Fertilizer">🌱 ખાતર</option>
+      <option value="Pesticide">🛡️ જંતુનાશક</option>
+      <option value="Harvest">🌾 લણણી</option>
+      <option value="Other">📌 અન્ય</option>
+    </select>
+
+    <button id="addCalendarTaskBtn">➕ કામ ઉમેરો</button>
   </div>
 
   <div class="card stack">
-    <h3>📋 My Crop Tasks</h3>
-    <div id="calendarTaskList">Loading tasks...</div>
+    <h3>📋 મારા ખેતીના કામ</h3>
+    <div id="calendarTaskList">ખેતીના કામ લોડ થઈ રહ્યા છે...</div>
   </div>
 </div>
+</escape>
 </main>
 
 <script>
@@ -566,46 +569,28 @@ async function loadCalendarFarms() {
     select.innerHTML = '<option value="">Failed to load farms</option>';
   }
 }
+function categoryLabel(category) {
+  const labels = {
+    Irrigation: "સિંચાઈ",
+    Fertilizer: "ખાતર",
+    Pesticide: "જંતુનાશક",
+    Harvest: "લણણી",
+    Other: "અન્ય"
+  };
 
-async function loadCalendarTasks() {
-  const list = $("calendarTaskList");
-  list.innerHTML = "Loading tasks...";
-
-  try {
-    const data = await api("/crop-calendar/");
-    const tasks = data.tasks || [];
-
-    if (tasks.length === 0) {
-      list.innerHTML = "No crop tasks found.";
-      return;
-    }
-
-    list.innerHTML = tasks.map(task => `
-      <div class="card" style="margin-top:10px">
-        <h4>${esc(task.title)}</h4>
-        <p>${esc(task.description || "")}</p>
-        <p>📅 ${esc(task.task_date || "")}</p>
-        <p>📌 ${esc(task.category || "")}</p>
-        <p>${task.is_completed ? "✅ Completed" : "⏳ Pending"}</p>
-      </div>
-    `).join("");
-
-  } catch (err) {
-    console.error("Crop task loading error:", err);
-    list.innerHTML = "Failed to load crop tasks.";
-  }
+  return labels[category] || category || "";
 }
 
 async function loadCalendarTasks() {
   const list = $("calendarTaskList");
-  list.innerHTML = "Loading tasks...";
+  list.innerHTML = "ખેતીના કામ લોડ થઈ રહ્યા છે...";
 
   try {
     const data = await api("/crop-calendar/");
     const tasks = data.tasks || [];
 
     if (tasks.length === 0) {
-      list.innerHTML = "No crop tasks found.";
+      list.innerHTML = "હાલ કોઈ ખેતીનું કામ ઉમેર્યું નથી.";
       return;
     }
 
@@ -613,21 +598,21 @@ async function loadCalendarTasks() {
       <div class="card" style="margin-top:10px">
         <h4>${esc(task.title)}</h4>
         <p>${esc(task.description || "")}</p>
-        <p>📅 ${esc(task.task_date || "")}</p>
-        <p>📌 ${esc(task.category || "")}</p>
-        <p>${task.is_completed ? "✅ Completed" : "⏳ Pending"}</p>
+        <p>📅 તારીખ: ${esc(task.task_date || "")}</p>
+        <p>📌 પ્રકાર: ${esc(categoryLabel(task.category))}</p>
+        <p>${task.is_completed ? "✅ પૂર્ણ થયું" : "⏳ બાકી છે"}</p>
 
         <div class="row">
           <button onclick="toggleCropTask(${task.id}, ${!task.is_completed})">
-            ${task.is_completed ? "↩️ Mark Pending" : "✅ Complete"}
+            ${task.is_completed ? "↩️ ફરી બાકી કરો" : "✅ પૂર્ણ કરો"}
           </button>
 
           <button class="secondary" onclick="editCropTask(${task.id})">
-            ✏️ Edit
+            ✏️ ફેરફાર કરો
           </button>
 
           <button onclick="deleteCropTask(${task.id})" style="background:#c62828">
-            🗑️ Delete
+            🗑️ કાઢી નાખો
           </button>
         </div>
       </div>
@@ -635,7 +620,7 @@ async function loadCalendarTasks() {
 
   } catch (err) {
     console.error("Crop task loading error:", err);
-    list.innerHTML = "Failed to load crop tasks.";
+    list.innerHTML = "ખેતીના કામ લોડ કરવામાં ભૂલ થઈ.";
   }
 }
 
@@ -649,7 +634,7 @@ async function toggleCropTask(taskId, completed) {
 
     await loadCalendarTasks();
   } catch (err) {
-    alert("Failed to update task: " + err.message);
+    alert("કામની સ્થિતિ બદલવામાં ભૂલ થઈ: " + err.message);
   }
 }
 
@@ -659,24 +644,25 @@ async function editCropTask(taskId) {
     const task = (data.tasks || []).find(t => t.id === taskId);
 
     if (!task) {
-      alert("Task not found.");
+      alert("ખેતીનું કામ મળ્યું નથી.");
       return;
     }
 
-    const title = prompt("Task Name:", task.title);
+    const title = prompt("ખેતીના કામનું નામ:", task.title);
     if (title === null) return;
+
     if (!title.trim()) {
-      alert("Task name cannot be empty.");
+      alert("કામનું નામ ખાલી રાખી શકાતું નથી.");
       return;
     }
 
-    const description = prompt("Description:", task.description || "");
+    const description = prompt("વિગત:", task.description || "");
     if (description === null) return;
 
-    const taskDate = prompt("Task Date (YYYY-MM-DD):", task.task_date);
+    const taskDate = prompt("કામની તારીખ (YYYY-MM-DD):", task.task_date);
     if (taskDate === null) return;
 
-    const category = prompt("Category:", task.category || "Other");
+    const category = prompt("કામનો પ્રકાર:", task.category || "Other");
     if (category === null) return;
 
     await api("/crop-calendar/" + taskId, {
@@ -690,16 +676,16 @@ async function editCropTask(taskId) {
       })
     });
 
-    alert("Task updated successfully!");
+    alert("ખેતીના કામમાં ફેરફાર સફળતાપૂર્વક થયો!");
     await loadCalendarTasks();
 
   } catch (err) {
-    alert("Failed to edit task: " + err.message);
+    alert("કામમાં ફેરફાર કરવામાં ભૂલ થઈ: " + err.message);
   }
 }
 
 async function deleteCropTask(taskId) {
-  if (!confirm("Are you sure you want to delete this crop task?")) {
+  if (!confirm("શું તમે ખરેખર આ ખેતીનું કામ કાઢી નાખવા માંગો છો?")) {
     return;
   }
 
@@ -708,24 +694,26 @@ async function deleteCropTask(taskId) {
       method: "DELETE"
     });
 
-    alert("Task deleted successfully!");
+    alert("ખેતીનું કામ કાઢી નાખવામાં આવ્યું!");
     await loadCalendarTasks();
 
   } catch (err) {
-    alert("Failed to delete task: " + err.message);
+    alert("કામ કાઢી નાખવામાં ભૂલ થઈ: " + err.message);
   }
 }
+
+
 async function addCalendarTask() {
   const farmId = $("calendarFarmSelect").value;
   const title = $("calendarTaskTitle").value.trim();
 
   if (!farmId) {
-    alert("Please select a farm.");
+    alert("કૃપા કરીને તમારું ખેતર પસંદ કરો.");
     return;
   }
 
   if (!title) {
-    alert("Please enter task name.");
+    alert("કૃપા કરીને ખેતીના કામનું નામ લખો.");
     return;
   }
 
@@ -744,7 +732,7 @@ async function addCalendarTask() {
       body: JSON.stringify(payload)
     });
 
-    alert("Crop task added successfully!");
+    alert("ખેતીનું કામ સફળતાપૂર્વક ઉમેરાયું!");
 
     $("calendarTaskTitle").value = "";
     $("calendarTaskDescription").value = "";
@@ -753,7 +741,7 @@ async function addCalendarTask() {
     await loadCalendarTasks();
 
   } catch (err) {
-    alert("Failed to add task: " + err.message);
+    alert("ખેતીનું કામ ઉમેરવામાં નિષ્ફળતા: " + err.message);
   }
 }
 
