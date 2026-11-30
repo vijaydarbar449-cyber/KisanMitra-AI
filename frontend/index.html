@@ -115,6 +115,7 @@
       <button id="tabPhoto" class="secondary" data-i18n="tab_photo">📷</button>
       <button id="tabWeather" class="secondary" data-i18n="tab_weather">🌦️</button>
       <button id="tabFarm" class="secondary" data-i18n="tab_farm">🌾</button>
+      <button id="tabCalendar" class="secondary">📅 Calendar</button>
     </div>
     <div class="opts">
       <label><input type="checkbox" id="autoSpeak"> <span data-i18n="auto_speak">🔊</span></label>
@@ -177,6 +178,44 @@
     <div id="chatErr" class="err"></div>
     <div class="note" data-i18n="note_disclaimer"></div>
   </section>
+  <!-- Crop Calendar -->
+<div id="calendarPane" class="hide stack">
+  <h3>📅 Crop Calendar</h3>
+
+  <div class="card stack">
+    <h3>➕ Add Crop Task</h3>
+
+    
+    <label>🌾 Select Farm</label>
+<select id="calendarFarmSelect">
+  <option value="">Loading farms...</option>
+</select>
+<label>Task Name</label>
+    <input id="calendarTaskTitle" placeholder="e.g. Water Cotton">
+
+    <label>Description</label>
+    <textarea id="calendarTaskDescription" placeholder="Task details"></textarea>
+
+    <label>Task Date</label>
+    <input id="calendarTaskDate" type="date">
+
+    <label>Category</label>
+    <select id="calendarTaskCategory">
+      <option value="Irrigation">💧 Irrigation</option>
+      <option value="Fertilizer">🌱 Fertilizer</option>
+      <option value="Pesticide">🛡️ Pesticide</option>
+      <option value="Harvest">🌾 Harvest</option>
+      <option value="Other">📌 Other</option>
+    </select>
+
+    <button id="addCalendarTaskBtn">➕ Add Task</button>
+  </div>
+
+  <div class="card stack">
+    <h3>📋 My Crop Tasks</h3>
+    <div id="calendarTaskList">Loading tasks...</div>
+  </div>
+</div>
 </main>
 
 <script>
@@ -500,6 +539,225 @@ async function saveFarm() {
   }
 }
 
+ // ---------- Crop Calendar ----------
+async function loadCalendarFarms() {
+  const select = $("calendarFarmSelect");
+
+  try {
+    const data = await api("/farms/");
+    const farms = data.farms || [];
+
+    select.innerHTML = '<option value="">Select Farm</option>';
+
+    farms.forEach(farm => {
+      select.innerHTML += `
+        <option value="${farm.id}">
+          ${esc(farm.farm_name)}
+        </option>
+      `;
+    });
+
+    if (farms.length === 0) {
+      select.innerHTML = '<option value="">No farms found</option>';
+    }
+
+  } catch (err) {
+    console.error("Farm loading error:", err);
+    select.innerHTML = '<option value="">Failed to load farms</option>';
+  }
+}
+
+async function loadCalendarTasks() {
+  const list = $("calendarTaskList");
+  list.innerHTML = "Loading tasks...";
+
+  try {
+    const data = await api("/crop-calendar/");
+    const tasks = data.tasks || [];
+
+    if (tasks.length === 0) {
+      list.innerHTML = "No crop tasks found.";
+      return;
+    }
+
+    list.innerHTML = tasks.map(task => `
+      <div class="card" style="margin-top:10px">
+        <h4>${esc(task.title)}</h4>
+        <p>${esc(task.description || "")}</p>
+        <p>📅 ${esc(task.task_date || "")}</p>
+        <p>📌 ${esc(task.category || "")}</p>
+        <p>${task.is_completed ? "✅ Completed" : "⏳ Pending"}</p>
+      </div>
+    `).join("");
+
+  } catch (err) {
+    console.error("Crop task loading error:", err);
+    list.innerHTML = "Failed to load crop tasks.";
+  }
+}
+
+async function loadCalendarTasks() {
+  const list = $("calendarTaskList");
+  list.innerHTML = "Loading tasks...";
+
+  try {
+    const data = await api("/crop-calendar/");
+    const tasks = data.tasks || [];
+
+    if (tasks.length === 0) {
+      list.innerHTML = "No crop tasks found.";
+      return;
+    }
+
+    list.innerHTML = tasks.map(task => `
+      <div class="card" style="margin-top:10px">
+        <h4>${esc(task.title)}</h4>
+        <p>${esc(task.description || "")}</p>
+        <p>📅 ${esc(task.task_date || "")}</p>
+        <p>📌 ${esc(task.category || "")}</p>
+        <p>${task.is_completed ? "✅ Completed" : "⏳ Pending"}</p>
+
+        <div class="row">
+          <button onclick="toggleCropTask(${task.id}, ${!task.is_completed})">
+            ${task.is_completed ? "↩️ Mark Pending" : "✅ Complete"}
+          </button>
+
+          <button class="secondary" onclick="editCropTask(${task.id})">
+            ✏️ Edit
+          </button>
+
+          <button onclick="deleteCropTask(${task.id})" style="background:#c62828">
+            🗑️ Delete
+          </button>
+        </div>
+      </div>
+    `).join("");
+
+  } catch (err) {
+    console.error("Crop task loading error:", err);
+    list.innerHTML = "Failed to load crop tasks.";
+  }
+}
+
+async function toggleCropTask(taskId, completed) {
+  try {
+    await api("/crop-calendar/" + taskId, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_completed: completed })
+    });
+
+    await loadCalendarTasks();
+  } catch (err) {
+    alert("Failed to update task: " + err.message);
+  }
+}
+
+async function editCropTask(taskId) {
+  try {
+    const data = await api("/crop-calendar/");
+    const task = (data.tasks || []).find(t => t.id === taskId);
+
+    if (!task) {
+      alert("Task not found.");
+      return;
+    }
+
+    const title = prompt("Task Name:", task.title);
+    if (title === null) return;
+    if (!title.trim()) {
+      alert("Task name cannot be empty.");
+      return;
+    }
+
+    const description = prompt("Description:", task.description || "");
+    if (description === null) return;
+
+    const taskDate = prompt("Task Date (YYYY-MM-DD):", task.task_date);
+    if (taskDate === null) return;
+
+    const category = prompt("Category:", task.category || "Other");
+    if (category === null) return;
+
+    await api("/crop-calendar/" + taskId, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: title.trim(),
+        description: description,
+        task_date: taskDate,
+        category: category
+      })
+    });
+
+    alert("Task updated successfully!");
+    await loadCalendarTasks();
+
+  } catch (err) {
+    alert("Failed to edit task: " + err.message);
+  }
+}
+
+async function deleteCropTask(taskId) {
+  if (!confirm("Are you sure you want to delete this crop task?")) {
+    return;
+  }
+
+  try {
+    await api("/crop-calendar/" + taskId, {
+      method: "DELETE"
+    });
+
+    alert("Task deleted successfully!");
+    await loadCalendarTasks();
+
+  } catch (err) {
+    alert("Failed to delete task: " + err.message);
+  }
+}
+async function addCalendarTask() {
+  const farmId = $("calendarFarmSelect").value;
+  const title = $("calendarTaskTitle").value.trim();
+
+  if (!farmId) {
+    alert("Please select a farm.");
+    return;
+  }
+
+  if (!title) {
+    alert("Please enter task name.");
+    return;
+  }
+
+  const payload = {
+    farm_id: Number(farmId),
+    title: title,
+    description: $("calendarTaskDescription").value.trim(),
+    task_date: $("calendarTaskDate").value,
+    category: $("calendarTaskCategory").value
+  };
+
+  try {
+    await api("/crop-calendar/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    alert("Crop task added successfully!");
+
+    $("calendarTaskTitle").value = "";
+    $("calendarTaskDescription").value = "";
+    $("calendarTaskDate").value = "";
+
+    await loadCalendarTasks();
+
+  } catch (err) {
+    alert("Failed to add task: " + err.message);
+  }
+}
+
+
 // ---------- ટૅબ ----------
 function setTab(name) {
   stopListening();
@@ -509,8 +767,9 @@ function setTab(name) {
   $("photoPane").classList.toggle("hide", name !== "photo");
   $("weatherPane").classList.toggle("hide", name !== "weather");
   $("farmPane").classList.toggle("hide", name !== "farm");
+  $("calendarPane").classList.toggle("hide", name !== "calendar");
 
-  [["chat", "tabChat"], ["photo", "tabPhoto"], ["weather", "tabWeather"], ["farm", "tabFarm"]].forEach(([k, id]) => {
+  [["chat", "tabChat"], ["photo", "tabPhoto"], ["weather", "tabWeather"], ["farm", "tabFarm"], ["calendar", "tabCalendar"]].forEach(([k, id]) => {
     $(id).className = k === name ? "active" : "secondary";
   });
 
@@ -521,7 +780,13 @@ $("tabChat").onclick = () => setTab("chat");
 $("tabPhoto").onclick = () => setTab("photo");
 $("tabWeather").onclick = () => setTab("weather");
 $("tabFarm").onclick = () => setTab("farm");
+$("tabCalendar").onclick = async () => {
+  setTab("calendar");
+  await loadCalendarFarms();
+  await loadCalendarTasks();
+};
 $("saveFarmBtn").onclick = saveFarm;
+$("addCalendarTaskBtn").onclick = addCalendarTask;
 
 // ---------- 🎤 અવાજથી પ્રશ્ન ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
